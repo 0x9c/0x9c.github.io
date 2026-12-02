@@ -32,13 +32,16 @@ Pages CMS는 별도 서비스이며, GitHub 저장소에 수정 사항을 저장
 4. 로그인 시간이 끝나면 편집 탭을 열어 둔 채 **새 탭에서 다시 로그인**을 누릅니다. 같은 계정으로 로그인한 후 원래 탭으로 돌아오면 마지막 저장 이후 입력도 이어 쓸 수 있습니다. 두 탭의 수정이 겹치면 내 원고를 내려받거나 저장된 버전을 다시 열 수 있습니다.
 5. **발행**을 누르고 공개를 확인하면 선택한 글과 첨부 사진이 공개 저장소에 함께 기록됩니다. GitHub Pages 배포가 끝나면 **발행한 글 열기**로 확인합니다. 발행한 글은 Pages CMS에서 수정할 수 있습니다.
 
-편집기는 `https://blog-auth.rom.kr/studio/`에서 실행됩니다. 새 환경을 구성할 때는 Worker 배포 전에 저장 공간과 발행 권한을 연결합니다.
+편집기는 `https://blog-auth.rom.kr/studio/`에서 실행됩니다. 프로젝트 디렉터리에서 아래 명령으로 Cloudflare에 로그인하고 D1과 Worker를 배포합니다. 기존 저장소를 재사용하며, 이 명령에서 시작한 로그인은 작업 후 종료됩니다.
 
 ```powershell
-npx wrangler@4 d1 create zeti-blog-drafts --binding DRAFTS_DB --location apac --update-config --config auth/wrangler.jsonc
-npx wrangler@4 d1 execute zeti-blog-drafts --remote --file auth/drafts.sql --config auth/wrangler.jsonc
+npm run studio:deploy
+```
+
+발행을 켜려면 Worker에 발행 키를 별도로 등록합니다.
+
+```powershell
 npx wrangler@4 secret put DRAFT_PUBLISH_TOKEN --config auth/wrangler.jsonc
-npx wrangler@4 deploy --config auth/wrangler.jsonc
 ```
 
 기존 D1을 다시 연결할 때는 해당 데이터베이스의 ID를 사용합니다. 발행용 GitHub fine-grained token은 이 저장소 하나에 대해 **Contents → Read and write**를 부여하고 Worker Secret에 입력합니다. 키가 만료되면 같은 Secret을 교체합니다.

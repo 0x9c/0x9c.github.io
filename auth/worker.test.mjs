@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from './worker.mjs';
+import { makeDatabase } from './testing/d1.mjs';
 
 const blog = 'https://blog.rom.kr';
 const auth = 'https://blog-auth.rom.kr';
@@ -25,8 +26,8 @@ async function getSession(cookie) {
   return response.json();
 }
 
-async function startLogin() {
-  const response = await request('/auth/login');
+async function startLogin(path = '/auth/login') {
+  const response = await request(path);
   const redirect = new URL(response.headers.get('Location'));
   assert.equal(redirect.origin + redirect.pathname, 'https://github.com/login/oauth/authorize');
   assert.equal(redirect.searchParams.get('redirect_uri'), auth + '/auth/callback');
@@ -144,4 +145,58 @@ test('other origins are not allowed to read a credentialed session', async () =>
   const response = await request('/auth/session', { origin });
   assert.notEqual(response.headers.get('access-control-allow-origin'), origin);
   assert.notEqual(response.headers.get('access-control-allow-origin'), '*');
+});
+
+test('studio login returns to the fixed private origin without granting new GitHub scopes', async t => {
+  mockGithub(t);
+  const { callback, cookie } = await startLogin('/auth/login?from=studio');
+  const response = await request(callback, { cookie });
+  assert.equal(response.headers.get('location'), auth + '/studio/');
+  const sessionCookie = cookiesFrom(response);
+  assert.equal((await getSession(sessionCookie)).userId, undefined);
+  const session = await (await request('/auth/session', { cookie: sessionCookie, origin: auth })).json();
+  assert.equal(session.userId, 43869400);
+  assert.equal(session.publishReady, false);
+  const external = await startLogin('/auth/login?from=https://example.org');
+  assert.equal((await request(external.callback, { cookie: external.cookie })).headers.get('location'), blog + '/');
+});
+
+test('only a signed administrator using the editor origin can save and read drafts', async t => {
+  mockGithub(t);
+  const headers = { Origin: auth, Cookie: cookiesFrom(await completeLogin()), 'Content-Type': 'application/json' };
+  const bindings = { ...env, DRAFTS_DB: makeDatabase(t).db };
+  const drafts = auth + '/drafts';
+  const save = (origin, cookie = headers.Cookie) => worker.fetch(new Request(drafts, {
+    method: 'POST', headers: { ...headers, Origin: origin, Cookie: cookie },
+    body: JSON.stringify({ id: crypto.randomUUID(), title: '비공개', description: '', body: '원고', pubDate: '', tags: [], version: 0 }),
+  }), bindings);
+  assert.equal((await save(blog)).status, 403);
+  assert.equal((await save(auth, '')).status, 401);
+  assert.equal((await save(auth)).status, 201);
+  const foreignRead = await worker.fetch(new Request(drafts, { headers: { ...headers, Origin: blog } }), bindings);
+  assert.equal(foreignRead.status, 403);
+  assert.equal(foreignRead.headers.get('access-control-allow-origin'), null);
+  const sameSiteImage = await worker.fetch(new Request(drafts, { headers: { Cookie: headers.Cookie, 'Sec-Fetch-Site': 'same-site' } }), bindings);
+  assert.equal(sameSiteImage.status, 403);
+  const privateRead = await worker.fetch(new Request(drafts, { headers: { Cookie: headers.Cookie, 'Sec-Fetch-Site': 'same-origin' } }), bindings);
+  assert.match(privateRead.headers.get('cache-control'), /no-store/);
+  assert.equal((await privateRead.json()).drafts.length, 1);
+  const switched = await worker.fetch(new Request(drafts, { headers: { ...headers, 'X-Draft-Owner': '12' } }), bindings);
+  assert.equal(switched.status, 401);
+});
+
+test('the editor fetches only fixed public assets without sending admin credentials upstream', async t => {
+  const upstream = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(url, blog + '/studio/');
+    assert.equal(init.headers, undefined);
+    assert.equal(init.redirect, 'manual');
+    return new Response('<html lang="ko"></html>', { headers: { 'content-type': 'text/html' } });
+  });
+  const response = await request('/studio/?private=never-forward', { cookie: 'private=value' });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('Content-Security-Policy'), /script-src 'self';/);
+  for (const path of ['/about/', '/uploads/example.svg', '/uploads/example.html', '/_astro/fake.html']) {
+    assert.equal((await request(path)).status, 404);
+  }
+  assert.equal(upstream.mock.callCount(), 1);
 });

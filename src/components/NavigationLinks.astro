@@ -1,6 +1,6 @@
 ---
 import navigation from '../data/navigation.json';
-import { blogAdminAuth, editorUrl } from '../utils/admin';
+import { authOrigin, blogAdminAuth, editorUrl } from '../utils/admin';
 import { themeHref, type ThemeId } from '../utils/themes';
 
 interface Props {
@@ -19,6 +19,7 @@ const loginIndex = navigation.items.findIndex(({ href }) => loginPath.test(href)
   return <a href={themeHref(item.href, previewTheme)} data-admin-login={blogAdminAuth && isLogin ? true : undefined} aria-current={active ? 'page' : undefined}>{item.label}</a>;
 })}
 {blogAdminAuth && <>
+  <a href={`${authOrigin}/studio/`} data-admin-only data-private-writer hidden>비공개 글쓰기</a>
   <a href={editorUrl} data-admin-only hidden>관리자 페이지</a>
   <button type="button" data-admin-only data-admin-logout hidden>블로그 로그아웃</button>
   <span data-admin-message role="status"></span>
@@ -59,10 +60,10 @@ const loginIndex = navigation.items.findIndex(({ href }) => loginPath.test(href)
     let expiryTimer: number | undefined;
     let signingOut = false;
 
-    function showSession(expiresAt = 0) {
+    function showSession(expiresAt = 0, draftsReady = false) {
       window.clearTimeout(expiryTimer);
       const lifetime = expiresAt - Date.now();
-      for (const link of adminLinks) link.hidden = lifetime <= 0;
+      for (const link of adminLinks) link.hidden = lifetime <= 0 || (link.hasAttribute('data-private-writer') && !draftsReady);
       for (const link of loginLinks) link.hidden = lifetime > 0;
       if (lifetime > 0) expiryTimer = window.setTimeout(() => showSession(), lifetime);
     }
@@ -86,7 +87,7 @@ const loginIndex = navigation.items.findIndex(({ href }) => loginPath.test(href)
         if (!response.ok) return;
         const session = await response.json();
         if (request === pending && session.admin === true && Number.isFinite(session.expiresAt)) {
-          showSession(session.expiresAt);
+          showSession(session.expiresAt, session.draftsReady === true);
         }
       } catch { /* Leave the public menu visible when the session cannot be verified. */ }
       finally {

@@ -65,8 +65,8 @@ content:
         description: 동영상의 YouTube 주소 또는 공유 링크를 입력하세요.
         type: string
       - name: draft
-        label: 임시 저장
-        description: 켜두면 사이트에 표시되지 않습니다.
+        label: 블로그에서 숨기기
+        description: 이 글과 사진은 공개 GitHub 저장소에 저장됩니다. 비공개 초안은 블로그 메뉴의 ‘비공개 글쓰기’에서 작성하세요.
         type: boolean
         default: false
       - name: body

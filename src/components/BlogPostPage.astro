@@ -12,19 +12,20 @@ import { themeHref, type ThemeId } from '../utils/themes';
 interface Props {
   post: CollectionEntry<'blog'>;
   previewTheme?: ThemeId;
+  draftTemplate?: boolean;
 }
 
-const { post, previewTheme } = Astro.props;
+const { post, previewTheme, draftTemplate = false } = Astro.props;
 const theme = previewTheme ?? site.theme;
 const isAstroTheme = theme === 'astro-blog' || theme === 'astro-paper';
 const cover = getPostCover(post, theme);
 const blogUrl = themeHref('/', previewTheme);
-const { Content } = await render(post);
+const Content = draftTemplate ? undefined : (await render(post)).Content;
 ---
 
-<BaseLayout title={post.data.title} description={post.data.description} image={cover} theme={previewTheme} noindex={!!previewTheme}>
+<BaseLayout title={post.data.title} description={post.data.description} image={cover} theme={previewTheme} noindex={draftTemplate || !!previewTheme}>
   {theme === 'andromeda' ? (
-    <AndromedaPost post={post} previewTheme={previewTheme} detail><Content /></AndromedaPost>
+    <AndromedaPost post={post} previewTheme={previewTheme} detail>{Content && <Content />}</AndromedaPost>
   ) : (
     <article class="article-shell">
       <a class="back-link" href={blogUrl}>모든 글</a>
@@ -37,7 +38,7 @@ const { Content } = await render(post);
       {cover && <img class="article-cover" src={cover} alt={post.data.coverAlt || ''} />}
       <YouTubeVideo url={post.data.youtubeUrl} title={post.data.title} />
       <PostMedia title={post.data.title} gallery={post.data.gallery} audioUrl={post.data.audioUrl} />
-      <div class="prose"><Content /></div>
+      <div class="prose">{Content && <Content />}</div>
       <div class="article-end">
         {!isAstroTheme && <span aria-hidden="true">✳</span>}
         <a href={blogUrl}>{isAstroTheme ? '글 목록으로' : '다른 기록 보기'}</a>

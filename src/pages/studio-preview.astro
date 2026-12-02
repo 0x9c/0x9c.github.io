@@ -1,0 +1,15 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import BlogPostPage from '../components/BlogPostPage.astro';
+import { postTopics } from '../utils/posts';
+
+// Only the public layout is built by Astro. The authenticated editor fills its slots in memory.
+const template: CollectionEntry<'blog'> = {
+  id: 'studio-preview', collection: 'blog', body: 'preview',
+  data: {
+    title: '발행 전 미리보기', description: '미리보기', pubDate: new Date(0),
+    gallery: ['data:,'], audioUrl: '', tags: postTopics.map(topic => topic.toLowerCase()), draft: true,
+  },
+};
+---
+<BlogPostPage post={template} draftTemplate />

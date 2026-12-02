@@ -20,8 +20,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Check admin login
-        run: node --test auth/worker.test.mjs
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Check admin login and private drafts
+        run: node --test auth/*.test.mjs
       - name: Build and upload
         uses: withastro/action@v6
         env:

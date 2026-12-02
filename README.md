@@ -24,10 +24,31 @@ Pages CMS는 별도 서비스이며, GitHub 저장소에 수정 사항을 저장
 
 ## 글과 사진 올리기
 
+### 비공개 초안에서 시작하기
+
+1. 블로그에 GitHub 관리자로 로그인한 뒤 메뉴에서 **비공개 글쓰기**를 엽니다.
+2. **새 글**에서 제목과 Markdown 본문을 작성합니다. **저장됨**이 표시되면 원고가 Cloudflare D1에 저장되어 같은 GitHub 계정으로 다시 열 수 있습니다. 다른 기기에서도 이어 쓸 수 있습니다.
+3. 사진은 한 원고에 최대 8장, 장당 4 MiB까지 첨부할 수 있습니다. 본문에 삽입한 사진은 그 위치에, 나머지는 갤러리에 표시됩니다. **미리보기**에서 현재 배포된 테마의 상세 화면을 확인합니다. 미리보기는 외부 이미지를 설명으로 표시하고 본문의 HTML은 텍스트로 처리합니다.
+4. 로그인 시간이 끝나면 편집 탭을 열어 둔 채 **새 탭에서 다시 로그인**을 누릅니다. 같은 계정으로 로그인한 후 원래 탭으로 돌아오면 마지막 저장 이후 입력도 이어 쓸 수 있습니다. 두 탭의 수정이 겹치면 내 원고를 내려받거나 저장된 버전을 다시 열 수 있습니다.
+5. **발행**을 누르고 공개를 확인하면 선택한 글과 첨부 사진이 공개 저장소에 함께 기록됩니다. GitHub Pages 배포가 끝나면 **발행한 글 열기**로 확인합니다. 발행한 글은 Pages CMS에서 수정할 수 있습니다.
+
+편집기는 `https://blog-auth.rom.kr/studio/`에서 실행됩니다. 새 환경을 구성할 때는 Worker 배포 전에 저장 공간과 발행 권한을 연결합니다.
+
+```powershell
+npx wrangler@4 d1 create zeti-blog-drafts --binding DRAFTS_DB --location apac --update-config --config auth/wrangler.jsonc
+npx wrangler@4 d1 execute zeti-blog-drafts --remote --file auth/drafts.sql --config auth/wrangler.jsonc
+npx wrangler@4 secret put DRAFT_PUBLISH_TOKEN --config auth/wrangler.jsonc
+npx wrangler@4 deploy --config auth/wrangler.jsonc
+```
+
+기존 D1을 다시 연결할 때는 해당 데이터베이스의 ID를 사용합니다. 발행용 GitHub fine-grained token은 이 저장소 하나에 대해 **Contents → Read and write**를 부여하고 Worker Secret에 입력합니다. 키가 만료되면 같은 Secret을 교체합니다.
+
+### Pages CMS에서 작성하기
+
 1. Pages CMS에서 **블로그 글**을 선택한 다음 새 글을 만듭니다.
 2. 제목, 글 소개, 작성일과 본문을 입력합니다. **글 주제**에서 Computer, Sound, Photo를 복수 선택할 수 있습니다. 선택한 주제마다 해당 목록에 글이 표시됩니다.
 3. **대표 사진**에서 사진을 선택하거나 업로드합니다. 본문 편집기에서도 사진을 삽입할 수 있습니다. 동영상 글에는 **YouTube 동영상 주소**에 공유 링크를 넣습니다.
-4. 저장하면 배포가 시작됩니다. 글을 공개하고 싶지 않으면 **임시 저장**을 켭니다. 임시 글은 사이트에 표시되지 않지만 공개 저장소에는 저장됩니다.
+4. 저장하면 배포가 시작됩니다. **블로그에서 숨기기**를 켜면 글이 사이트 목록에서 제외됩니다. 이 방식은 원고와 파일을 공개 저장소에 기록합니다.
 
 업로드된 사진은 저장소의 `public/uploads/`에 보관됩니다.
 

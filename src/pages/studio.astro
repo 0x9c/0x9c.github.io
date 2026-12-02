@@ -1,0 +1,77 @@
+---
+import site from '../data/site.json';
+import { authOrigin } from '../utils/admin';
+import '../styles/andromeda-fonts.css';
+import '../styles/studio.css';
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>비공개 글쓰기 · {site.title}</title>
+  </head>
+  <body>
+    <main id="studio">
+      <header class="mast"><a href="https://blog.rom.kr/">← {site.title}</a><h1>비공개 글쓰기</h1></header>
+      <section id="gate" class="panel gate" aria-label="글쓰기 로그인">
+        <p id="gate-message" role="status">로그인 상태를 확인하고 있습니다.</p>
+        <div class="buttons" id="gate-actions" hidden>
+          <a class="button primary" id="login" href={authOrigin + '/auth/login?from=studio'}>GitHub로 로그인</a>
+          <button type="button" id="retry">다시 확인</button>
+        </div>
+        <noscript>글쓰기와 미리보기에는 JavaScript가 필요합니다.</noscript>
+      </section>
+      <div id="workspace" hidden>
+        <aside class="panel library" aria-label="원고 목록">
+          <div class="section-head"><h2>내 원고</h2><button type="button" id="new-draft">새 글</button></div>
+          <ul id="draft-list"></ul>
+          <p id="empty-list" class="muted" hidden>아직 저장한 원고가 없습니다.</p>
+        </aside>
+        <section class="panel compose" aria-label="원고 편집기">
+          <div class="controls">
+            <div class="buttons" role="group" aria-label="보기 방식">
+              <button type="button" id="write" aria-pressed="true">작성</button>
+              <button type="button" id="preview" aria-pressed="false">미리보기</button>
+            </div>
+            <div class="buttons">
+              <button type="button" id="delete" hidden>초안 삭제</button>
+              <button type="button" id="save">저장</button><button type="button" id="publish" class="primary">발행</button>
+            </div>
+          </div>
+          <div class="feedback">
+            <span id="status" role="status" aria-live="polite"></span>
+            <a id="published-post" target="_blank" rel="noopener noreferrer" hidden>발행한 글 열기 ↗</a>
+            <span id="publish-config" hidden>발행하려면 관리자가 GitHub 발행 권한을 연결해야 합니다.</span>
+            <div id="recovery" class="buttons" hidden>
+              <button type="button" id="download">내 원고 내려받기</button>
+              <button type="button" id="reload">저장된 원고 다시 열기</button>
+            </div>
+          </div>
+          <div id="edit-view">
+            <fieldset id="fields">
+              <label class="entry">제목<input id="title" maxlength="250" placeholder="글 제목" autocomplete="off" /></label>
+              <label class="entry">요약<textarea id="description" maxlength="2000" rows="2" placeholder="글 목록에 표시할 짧은 소개"></textarea></label>
+              <div class="details"><label class="entry">게시 날짜<input id="pub-date" type="date" /></label>
+                <fieldset class="tags"><legend>태그</legend><div class="buttons">
+                  {['Computer','Sound','Photo'].map(tag => <label><input type="checkbox" name="tag" value={tag} /> {tag}</label>)}
+                </div></fieldset>
+              </div>
+              <label class="entry">본문 <span class="format">Markdown</span><textarea id="body" rows="14" placeholder="여기에 글을 쓰세요."></textarea></label>
+              <div class="assets">
+                <label class="entry">사진 첨부<input type="file" id="upload" multiple accept="image/png,image/jpeg,image/webp,image/gif" /></label>
+                <p class="muted">PNG, JPG, WebP, GIF · 한 장당 4 MiB · 최대 8장</p>
+                <ul id="asset-list"></ul>
+              </div>
+            </fieldset>
+          </div>
+          <div id="preview-view" hidden></div>
+        </section>
+      </div>
+    </main>
+    <script>import '../scripts/draft-editor';</script>
+  </body>
+</html>

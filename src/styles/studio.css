@@ -1,0 +1,75 @@
+:root {
+  color-scheme: dark;
+  --bg: #141519;
+  --panel: #1e2026;
+  --line: #343741;
+  --muted: #b5b7c2;
+  --ink: #f4f4f7;
+  --accent: #8bd3ee;
+  font: 16px/1.55 'Libre Franklin', 'Malgun Gothic', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+#studio { max-width: 74rem; margin: auto; padding: 2.5rem 1.5rem 5rem; }
+#studio [hidden] { display: none !important; }
+.mast { margin: 0 0 1.5rem; }
+h1, h2, p, ul, fieldset { margin: 0; }
+h1 { font-size: clamp(1.65rem, 4vw, 2.25rem); letter-spacing: -.055em; margin-top: .7rem; }
+h2 { font-size: 1.05rem; }
+a { color: var(--accent); text-underline-offset: .22em; }
+.mast a { color: var(--muted); font-size: .9rem; text-decoration: none; }
+#workspace { display: grid; grid-template-columns: minmax(13rem, .75fr) minmax(0, 2.3fr); gap: 1.15rem; align-items: start; }
+.panel { border: 1px solid var(--line); background: var(--panel); border-radius: .5rem; min-width: 0; }
+.gate, .library { padding: 1.2rem; }
+.gate .buttons { margin-top: .85rem; }
+.section-head, .controls, .buttons, .feedback { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.section-head, .controls { justify-content: space-between; }
+button, .button, input, textarea { font: inherit; color: inherit; }
+button, .button { min-height: 2.45rem; background: transparent; border: 1px solid var(--line); color: var(--ink); padding: .35rem .8rem; border-radius: .35rem; font-size: .88rem; font-weight: 600; cursor: pointer; text-decoration: none; }
+button:hover:not(:disabled), .button:hover { border-color: var(--accent); }
+.primary { background: var(--accent); color: #102430; border-color: var(--accent); }
+button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+button:disabled, fieldset:disabled { opacity: .66; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.controls { padding: 1rem 1.2rem; border-bottom: 1px solid var(--line); }
+.feedback { padding: .75rem 1.2rem 0; color: var(--muted); font-size: .86rem; overflow-wrap: anywhere; }
+.feedback [data-error] { color: #ffaab7; }
+.feedback a { margin-left: auto; }
+#edit-view, #preview-view { padding: 1.2rem; }
+fieldset { padding: 0; border: 0; min-width: 0; }
+#fields { display: grid; gap: 1.15rem; }
+.entry, legend { display: block; font-size: .9rem; font-weight: 650; }
+.entry input:not([type=file]), textarea {
+  display: block; width: 100%; margin-top: .4rem; background: var(--bg);
+  border: 1px solid var(--line); border-radius: .35rem; padding: .62rem .75rem; font-size: 1rem; font-weight: 400;
+}
+textarea { resize: vertical; line-height: 1.65; }
+#title { font-size: 1.2rem; font-weight: 650; }
+#body { min-height: 15rem; }
+.format, .muted { font-size: .8rem; font-weight: 400; color: var(--muted); }
+.format { margin-left: .35rem; }
+.details { display: flex; align-items: start; gap: 1.5rem; flex-wrap: wrap; }
+.tags .buttons { min-height: 2.7rem; padding-top: .45rem; gap: .85rem; }
+.tags label { font-size: .9rem; }
+.tags input { accent-color: var(--accent); }
+.assets { border-top: 1px solid var(--line); padding-top: 1rem; }
+#upload { display: block; font-size: .86rem; margin: .5rem 0; max-width: 100%; }
+ul { list-style: none; padding: 0; }
+#asset-list li { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-top: .7rem; }
+#asset-list img { width: 3.2rem; height: 3.2rem; object-fit: cover; border-radius: .3rem; }
+#asset-list span { flex: 1; min-width: 4rem; overflow-wrap: anywhere; font-size: .85rem; }
+#asset-list button { font-size: .8rem; min-height: 2rem; }
+#draft-list { margin-top: .8rem; max-height: 60vh; overflow-y: auto; }
+#draft-list button { width: 100%; display: grid; text-align: left; gap: .2rem; margin-bottom: .28rem; padding: .55rem .6rem; border-color: transparent; overflow-wrap: anywhere; }
+#draft-list button[aria-current=true] { border-color: var(--line); background: var(--bg); }
+#draft-list small { font-size: .75rem; color: var(--muted); font-weight: 400; }
+#empty-list { margin-top: .8rem; }
+@media (max-width: 48rem) {
+  #studio { padding: 1.25rem .7rem 3rem; }
+  #workspace { grid-template-columns: minmax(0,1fr); }
+  #draft-list { max-height: 10rem; }
+  .controls, #edit-view, #preview-view { padding: .85rem; }
+  .feedback { padding-inline: .85rem; }
+}

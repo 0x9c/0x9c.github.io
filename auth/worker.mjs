@@ -1,3 +1,7 @@
+import { handleDrafts } from './drafts.mjs';
+import { publishDraft } from './publish.mjs';
+import { studioResource } from './studio.mjs';
+
 const BLOG = 'https://blog.rom.kr';
 const AUTH = 'https://blog-auth.rom.kr';
 const CALLBACK = AUTH + '/auth/callback';
@@ -64,11 +68,11 @@ function redirect(headers, url) {
   return new Response(null, { status: 302, headers });
 }
 
-async function login(headers, key, env) {
+async function login(headers, key, env, fromStudio) {
   const state = randomString();
   const verifier = randomString();
   const challenge = base64url(await crypto.subtle.digest('SHA-256', encoder.encode(verifier)));
-  await setSignedCookie(headers, key, FLOW, { state, verifier }, FLOW_SECONDS);
+  await setSignedCookie(headers, key, FLOW, { state, verifier, fromStudio }, FLOW_SECONDS);
   const url = new URL('https://github.com/login/oauth/authorize');
   url.search = new URLSearchParams({
     client_id: env.GITHUB_CLIENT_ID, redirect_uri: CALLBACK, scope: '', state,
@@ -131,7 +135,7 @@ async function callback(request, url, headers, key, env) {
 
   // GitHub's access token is used only for the permission check above.
   await setSignedCookie(headers, key, SESSION, { userId: user.id }, SESSION_SECONDS);
-  return redirect(headers, BLOG + '/');
+  return redirect(headers, flow.fromStudio === true ? AUTH + '/studio/' : BLOG + '/');
 }
 
 export default {
@@ -146,41 +150,71 @@ export default {
       Vary: 'Origin',
     });
     const api = url.pathname === '/auth/session' || url.pathname === '/auth/logout';
+    const drafts = url.pathname === '/drafts' || url.pathname.startsWith('/drafts/');
     if (url.origin !== AUTH) return new Response(null, { status: 404, headers });
+    if (!api && !drafts && !url.pathname.startsWith('/auth/')) {
+      try { return await studioResource(request, url, headers) ?? new Response(null, { status: 404, headers }); }
+      catch { return new Response(null, { status: 502, headers }); }
+    }
+    if (drafts) {
+      headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+      const site = request.headers.get('Sec-Fetch-Site');
+      if ((origin && origin !== AUTH) || (site && site !== 'same-origin') || (request.method !== 'GET' && origin !== AUTH)) {
+        return Response.json({ error: '글쓰기 화면에서 요청해 주세요.' }, { status: 403, headers });
+      }
+    }
     if (api && origin === BLOG) {
       headers.set('Access-Control-Allow-Origin', BLOG);
       headers.set('Access-Control-Allow-Credentials', 'true');
     }
-    if (api && origin && origin !== BLOG) return new Response(null, { status: 403, headers });
+    if (api && origin && origin !== BLOG && origin !== AUTH) return new Response(null, { status: 403, headers });
     if (api && request.method === 'OPTIONS') {
-      if (origin !== BLOG) return new Response(null, { status: 403, headers });
+      if (origin !== BLOG && origin !== AUTH) return new Response(null, { status: 403, headers });
       headers.set('Access-Control-Allow-Methods', url.pathname === '/auth/logout' ? 'POST' : 'GET');
       headers.set('Access-Control-Allow-Headers', 'Content-Type');
       return new Response(null, { status: 204, headers });
     }
     if (url.pathname === '/auth/logout') {
       if (request.method !== 'POST') return new Response(null, { status: 405, headers });
-      if (origin !== BLOG) return new Response(null, { status: 403, headers });
+      if (origin !== BLOG && origin !== AUTH) return new Response(null, { status: 403, headers });
       cookie(headers, FLOW, '', 0);
       cookie(headers, SESSION, '', 0);
       return new Response(null, { status: 204, headers });
     }
-    if (!['/auth/login', '/auth/callback', '/auth/session'].includes(url.pathname)) {
+    if (!drafts && !['/auth/login', '/auth/callback', '/auth/session'].includes(url.pathname)) {
       return new Response(null, { status: 404, headers });
     }
-    if (request.method !== 'GET') return new Response(null, { status: 405, headers });
+    if (!drafts && request.method !== 'GET') return new Response(null, { status: 405, headers });
     if (!env.GITHUB_CLIENT_SECRET || !env.GITHUB_CLIENT_ID) {
       return failure(headers, 503, '관리자 로그인 서비스가 준비되지 않았습니다.');
     }
     try {
       const key = await crypto.subtle.importKey('raw', encoder.encode(env.GITHUB_CLIENT_SECRET),
         { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
-      if (url.pathname === '/auth/login') return await login(headers, key, env);
+      if (url.pathname === '/auth/login') return await login(headers, key, env, url.searchParams.get('from') === 'studio');
       if (url.pathname === '/auth/callback') return await callback(request, url, headers, key, env);
       const session = await readSignedCookie(request, key, SESSION);
-      const result = session ? { admin: true, expiresAt: session.exp } : { admin: false };
+      const admin = Number.isSafeInteger(session?.userId) && session.userId > 0;
+      if (drafts) {
+        if (!admin) return Response.json({ error: '다시 로그인해 주세요.' }, { status: 401, headers });
+        const editorOwner = request.headers.get('X-Draft-Owner');
+        if (editorOwner !== null && editorOwner !== String(session.userId)) {
+          return Response.json({ error: '로그인 계정이 바뀌었습니다. 계정을 다시 확인해 주세요.' }, { status: 401, headers });
+        }
+        if (!env.DRAFTS_DB) return Response.json({ error: '비공개 저장 공간이 아직 연결되지 않았습니다.' }, { status: 503, headers });
+        const publication = /^\/drafts\/([a-f0-9-]{36})\/publish$/.exec(url.pathname);
+        if (publication) {
+          if (request.method !== 'POST') return new Response(null, { status: 405, headers });
+          return await publishDraft(request, env, headers, session.userId, publication[1]);
+        }
+        return await handleDrafts(request, env, headers, session.userId);
+      }
+      const result = admin ? { admin: true, expiresAt: session.exp, draftsReady: !!env.DRAFTS_DB,
+        ...(origin === BLOG ? {} : { userId: session.userId, publishReady: !!env.DRAFT_PUBLISH_TOKEN }),
+      } : { admin: false };
       return Response.json(result, { headers });
     } catch {
+      if (drafts) return Response.json({ error: '원고 요청을 처리하지 못했습니다. 다시 시도해 주세요.' }, { status: 500, headers });
       return failure(headers, 502, '지금은 GitHub 인증을 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.');
     }
   },

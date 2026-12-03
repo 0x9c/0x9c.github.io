@@ -1,4 +1,4 @@
-import { authOrigin } from '../utils/admin';
+import { authOrigin, postEditorUrl } from '../utils/admin';
 import { mountDraftPreview } from './draft-preview';
 
 interface Manuscript {
@@ -96,10 +96,18 @@ function updateControls() {
   byId<HTMLButtonElement>('retry').disabled = !!checking;
   for (const item of byId('draft-list').querySelectorAll('button')) item.disabled = busy;
   const post = byId<HTMLAnchorElement>('published-post');
+  const editDate = byId<HTMLAnchorElement>('edit-published-date');
   post.hidden = true;
+  editDate.hidden = true;
+  byId('date-label').textContent = draft?.status === 'published' ? '발행 당시 작성일' : '작성일';
   if (draft?.status === 'published' && draft.publishedUrl) {
     const expected = 'https://blog.rom.kr/blog/' + draft.id + '/';
-    if (draft.publishedUrl === expected) { post.href = expected; post.hidden = false; }
+    if (draft.publishedUrl === expected) {
+      post.href = expected;
+      post.hidden = false;
+      editDate.href = postEditorUrl('src/content/blog/' + draft.id + '.md');
+      editDate.hidden = false;
+    }
   }
 }
 function renderList() {
@@ -376,7 +384,7 @@ async function preview() {
 async function publish() {
   if (!publishReady || conflict || draft.status === 'published') return;
   if (draft.status === 'draft') {
-    if (!titleInput.value.trim() || !dateInput.value) throw new Error('발행할 글의 제목과 게시 날짜를 입력해 주세요.');
+    if (!titleInput.value.trim() || !dateInput.value) throw new Error('발행할 글의 제목과 작성일을 입력해 주세요.');
     if (!window.confirm('이 원고를 발행할까요? 본문과 첨부한 사진 전체가 공개 GitHub 저장소에 기록되고 블로그에 게시됩니다. 발행 후 저장소 기록에 남습니다.')) return;
     await save(true);
   }

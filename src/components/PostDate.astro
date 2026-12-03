@@ -1,0 +1,20 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { blogAdminAuth, postEditorUrl } from '../utils/admin';
+import { formatDate } from '../utils/posts';
+
+interface Props { post: CollectionEntry<'blog'>; dateClass?: string }
+const { post, dateClass } = Astro.props;
+const date = post.data.pubDate;
+---
+
+<span class="post-date">
+  <time class={dateClass} datetime={date.toISOString()}>{formatDate(date)}</time>
+  {blogAdminAuth && post.filePath && <a href={postEditorUrl(post.filePath)} data-admin-only hidden>작성일 수정</a>}
+</span>
+
+<style>
+  .post-date { display: inline-flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
+  .post-date a { color: inherit; font-size: .85rem; text-decoration: underline; text-underline-offset: .2em; }
+  .post-date a[hidden] { display: none; }
+</style>

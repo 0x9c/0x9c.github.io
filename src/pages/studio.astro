@@ -45,6 +45,7 @@ import '../styles/studio.css';
           <div class="feedback">
             <span id="status" role="status" aria-live="polite"></span>
             <a id="published-post" target="_blank" rel="noopener noreferrer" hidden>발행한 글 열기 ↗</a>
+            <a id="edit-published-date" target="_blank" rel="noopener noreferrer" hidden>작성일 수정</a>
             <span id="publish-config" hidden>발행하려면 관리자가 GitHub 발행 권한을 연결해야 합니다.</span>
             <div id="recovery" class="buttons" hidden>
               <button type="button" id="download">내 원고 내려받기</button>
@@ -55,7 +56,7 @@ import '../styles/studio.css';
             <fieldset id="fields">
               <label class="entry">제목<input id="title" maxlength="250" placeholder="글 제목" autocomplete="off" /></label>
               <label class="entry">요약<textarea id="description" maxlength="2000" rows="2" placeholder="글 목록에 표시할 짧은 소개"></textarea></label>
-              <div class="details"><label class="entry">게시 날짜<input id="pub-date" type="date" /></label>
+              <div class="details"><label class="entry"><span id="date-label">작성일</span><input id="pub-date" type="date" /></label>
                 <fieldset class="tags"><legend>태그</legend><div class="buttons">
                   {['Computer','Sound','Photo'].map(tag => <label><input type="checkbox" name="tag" value={tag} /> {tag}</label>)}
                 </div></fieldset>

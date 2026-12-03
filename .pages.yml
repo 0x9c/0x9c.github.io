@@ -22,16 +22,17 @@ content:
         label: 제목
         type: string
         required: true
-      - name: description
-        label: 글 소개
-        description: 글 목록과 검색 결과에 표시되는 짧은 설명입니다.
-        type: text
       - name: pubDate
         label: 작성일
+        description: 글에 표시할 날짜를 선택하세요. 저장 후 글 목록도 이 날짜순으로 정렬됩니다.
         type: date
         required: true
         options:
           format: yyyy-MM-dd
+      - name: description
+        label: 글 소개
+        description: 글 목록과 검색 결과에 표시되는 짧은 설명입니다.
+        type: text
       - name: tags
         label: 글 주제
         description: 선택한 주제의 글 목록에 이 글이 표시됩니다.

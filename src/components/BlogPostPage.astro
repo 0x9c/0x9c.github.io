@@ -4,9 +4,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import AndromedaPost from './AndromedaPost.astro';
 import CodeBlocks from './CodeBlocks.astro';
 import PostMedia from './PostMedia.astro';
+import PostDate from './PostDate.astro';
 import YouTubeVideo from './YouTubeVideo.astro';
 import site from '../data/site.json';
-import { formatDate, getPostCover } from '../utils/posts';
+import { getPostCover } from '../utils/posts';
 import { themeHref, type ThemeId } from '../utils/themes';
 
 interface Props {
@@ -33,7 +34,7 @@ const Content = draftTemplate ? undefined : (await render(post)).Content;
         {!isAstroTheme && <p class="eyebrow">JOURNAL ENTRY</p>}
         <h1>{post.data.title}</h1>
         {post.data.description && <p class="article-description">{post.data.description}</p>}
-        <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+        <PostDate post={post} />
       </header>
       {cover && <img class="article-cover" src={cover} alt={post.data.coverAlt || ''} />}
       <YouTubeVideo url={post.data.youtubeUrl} title={post.data.title} />

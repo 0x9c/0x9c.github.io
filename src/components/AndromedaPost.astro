@@ -3,6 +3,7 @@ import type { CollectionEntry } from 'astro:content';
 import { formatDate, getPostCover, postTopics } from '../utils/posts';
 import { themeHref, type ThemeId } from '../utils/themes';
 import AndromedaIcon from './AndromedaIcon.astro';
+import PostDate from './PostDate.astro';
 import YouTubeVideo from './YouTubeVideo.astro';
 import '../styles/andromeda-post-skin.css';
 
@@ -60,7 +61,7 @@ const topics = postTopics.filter((topic) => post.data.tags.includes(topic.toLowe
   )}
   <footer class="andromeda-post-footer">
     {detail
-      ? <time class="andromeda-post-date" datetime={date}>{formatDate(pubDate)}</time>
+      ? <PostDate post={post} dateClass="andromeda-post-date" />
       : <a class="andromeda-post-date" href={href}><time datetime={date}>{formatDate(pubDate)}</time></a>}
     {detail && <a class="andromeda-read-link" href={themeHref('/', previewTheme)}>글 목록으로</a>}
   </footer>

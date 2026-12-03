@@ -23,7 +23,7 @@ function preparePost(draft) {
   const date = new Date(draft.pubDate + 'T00:00:00Z');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.pubDate) || !Number.isFinite(date.valueOf()) ||
       date.toISOString().slice(0, 10) !== draft.pubDate) {
-    throw new DraftError(400, '발행일을 입력해 주세요.');
+    throw new DraftError(400, '작성일을 입력해 주세요.');
   }
   const imageDirectory = 'public/uploads/' + draft.id;
   const urls = new Map();

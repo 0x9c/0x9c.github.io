@@ -83,7 +83,7 @@ async function readFields(request) {
   }
   if (typeof pubDate !== 'string' || (pubDate !== '' && (!/^\d{4}-\d{2}-\d{2}$/.test(pubDate)
     || !Number.isFinite(Date.parse(pubDate)) || new Date(pubDate).toISOString().slice(0, 10) !== pubDate))) {
-    throw new DraftError(400, '발행일은 연도-월-일 형식의 날짜로 입력해 주세요.');
+    throw new DraftError(400, '작성일은 연도-월-일 형식의 날짜로 입력해 주세요.');
   }
   checkVersion(version, 0);
   return { id: value.id, version, fields: [title, description, body, JSON.stringify(tags), pubDate] };

@@ -70,7 +70,13 @@ export async function mountDraftPreview(container: HTMLElement, data: DraftConte
   }
   const time = article.querySelector('time')!;
   const date = new Date(data.pubDate);
-  time.textContent = Number.isFinite(date.valueOf()) ? dateFormatter.format(date) : '발행일 미정';
+  if (Number.isFinite(date.valueOf())) {
+    time.dateTime = data.pubDate;
+    time.textContent = dateFormatter.format(date);
+  } else {
+    time.removeAttribute('datetime');
+    time.textContent = '작성일 미정';
+  }
   const privatePhotos = photos.filter(photo => photo.url.startsWith('blob:' + location.origin + '/'));
   fillGallery(doc, privatePhotos.filter(photo => !data.body.includes('draft-asset:' + photo.id)), title);
   const body = article.querySelector('.prose')!;
